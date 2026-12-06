@@ -65,8 +65,6 @@
                 </div>
 
                 <code class="kiss-display-block kiss-text-monospace kiss-size-small kiss-text-bold kiss-margin-small">
-                    php {{ workerPath }} app:worker:start
-                    <br>
                     nohup php {{ workerPath }} app:worker:start > /dev/null 2>&1 &
                 </code>
 

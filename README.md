@@ -62,7 +62,7 @@ A module for Cockpit CMS designed to create, manage, and restore backups of your
 ### Base:
 
 * **Cockpit CMS**: v2.x (the module was developed for this version).
-* **PHP**: v8.1+ (or higher, depending on Cockpit CMS requirements).
+* **PHP**: v8.3+ (or higher, depending on Cockpit CMS requirements).
 
 ### For the remote storage (optional):
 
@@ -353,7 +353,7 @@ Website: https://yuriyplotnikovv.ru
 ### Основные:
 
 * **Cockpit CMS**: v2.x (модуль разрабатывался для этой версии).
-* **PHP**: v8.1+ (или выше, в зависимости от требований Cockpit CMS).
+* **PHP**: v8.3+ (или выше, в зависимости от требований Cockpit CMS).
 
 ### Для удалённого хранилища (опционально):
 
