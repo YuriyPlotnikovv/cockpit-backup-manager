@@ -6,6 +6,7 @@ $this->on('app.permissions.collect', function ($permissions) {
     $permissions['Backup'] = [
         'backup/manage' => 'Manage backups',
         'backup/restore' => 'Restore from backup',
+        'backup/storage' => 'Manage remote storage',
     ];
 });
 

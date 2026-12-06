@@ -17,16 +17,26 @@
   },
   "functionality": {
     "ru": [
-      "Гибкое резервное копирование: создание `.tar.gz` архивов, включающих ядро Cockpit CMS, файлы сайта и базу данных (Mongolite\/MongoDB)",
-      "Возможность указывать пути (файлы или директории) для исключения из резервной копии через настройки модуля",
+      "Гибкое резервное копирование: создание `.tar.gz` архивов, включающих ядро Cockpit CMS и базу данных (Mongolite\/MongoDB); файлы сайта — если корень сервера отличается от корня CMS",
+      "Возможность указывать пути (файлы или директории) для исключения из резервной копии через настройки модуля; служебные папки (кэш, временные файлы, папка с копиями) исключаются всегда",
       "Управление резервными копиями: просмотр списка, скачивание и удаление архивов через админ-панель",
-      "Восстановление из резервной копии: через админ-панель (для рабочего сервера) и с помощью специального скрипта restore.php (для нового или пустого сервера)"
+      "Восстановление из резервной копии: через админ-панель (для рабочего сервера) и с помощью специального скрипта restore.php (для нового или пустого сервера); при сбое восстановления прежнее состояние возвращается автоматически",
+      "Расписание автоматического резервного копирования: на выбор через воркер очереди Cockpit (запускается отдельно) или через системный cron (скрипт модуля), с выбором периода и времени запуска",
+      "Ретенция: автоматическое удаление старых копий по количеству и по возрасту — и созданных по расписанию, и вручную; работает только при включённом расписании",
+      "Выгрузка резервных копий в удалённое хранилище: S3 (включая S3-совместимые), FTP, FTPS, SFTP — с тестом соединения и ретенцией на стороне хранилища; автовыгрузка копий по расписанию и ручных копий включается отдельно, ручные копии можно выгрузить и кнопкой в списке",
+      "Журнал запусков: сохраняются последние 20 запусков, статус и результат последнего запуска по расписанию видны в модуле",
+      "Скачивание скрипта restore.php из админ-панели"
     ],
     "en": [
-      "Flexible backup: creation of `.tar.gz` archives, including Cockpit CMS core, website files, and database (Mongolite\/MongoDB)",
-      "Ability to specify paths (files or directories) to exclude from the backup via module settings",
+      "Flexible backup: creation of `.tar.gz` archives, including Cockpit CMS core and database (Mongolite\/MongoDB); website files — if the server root differs from the CMS root",
+      "Ability to specify paths (files or directories) to exclude from the backup via module settings; service folders (cache, temporary files, the backups folder) are always excluded",
       "Backup management: viewing a list of, downloading, and deleting archives via the admin panel",
-      "Restoration from backup: via the admin panel (for a working server) and using a special restore.php script (for a new or empty server)"
+      "Restoration from backup: via the admin panel (for a working server) and using a special restore.php script (for a new or empty server); on a failed restore the previous state is rolled back automatically",
+      "Scheduled automatic backups: at the user's choice, via the Cockpit queue worker (started separately) or via the system cron (module script), with a configurable period and start time",
+      "Retention: automatic removal of old backups by count and by age — both scheduled and manual; works only while the schedule is enabled",
+      "Uploading backups to remote storage: S3 (including S3-compatible), FTP, FTPS, SFTP — with a connection test and storage-side retention; auto-upload of scheduled and manual backups is switched on separately, manual backups can also be uploaded with a button in the list",
+      "Run log: the last 20 runs are stored, the status and result of the last scheduled run are shown in the module",
+      "Downloading the restore.php script from the admin panel"
     ]
   },
   "technologies": [

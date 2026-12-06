@@ -1,59 +1,40 @@
-<?
+<?php
 $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
+$hasStorageAccess = $this->helper('acl')->isAllowed('backup/storage');
 ?>
 
 <tab class="kiss-margin kiss-margin-bottom animated fadeIn" caption="<?= t('List of backups') ?>" name="list">
-    <kiss-card class="kiss-margin-large-bottom kiss-padding kiss-bgcolor-contrast"
-         theme="shadowed"
-         v-if="state.view === 'list' && paths.length"
-    >
-        <div class="kiss-text-upper kiss-size-small kiss-color-muted">
-            <?= t('Backup configuration') ?>
-        </div>
-
-        <ul class="kiss-flex kiss-flex-middle kiss-margin-bottom kiss-padding-remove kiss-flex-wrap" gap="small">
-            <li class="kiss-badge kiss-badge-outline kiss-size-small kiss-color-primary kiss-text-leading-relaxed"
-                v-for="path in activePaths"
-                :key="path.code"
-            >
-                {{ path.name }}
-            </li>
-        </ul>
-
-        <div class="kiss-text-upper kiss-size-small kiss-color-muted" v-if="exclusions.length">
-            <?= t('Excluded paths') ?>
-        </div>
-
-        <ul class="kiss-flex kiss-flex-middle kiss-padding-remove kiss-flex-wrap kiss-margin-remove-bottom"
-            gap="small"
-            v-if="exclusions.length"
-        >
-            <li class="kiss-badge kiss-badge-outline kiss-size-small kiss-color-primary kiss-text-monospace kiss-text-leading-relaxed"
-                v-for="exclusion in exclusions"
-                :key="exclusion.id"
-            >
-                {{ exclusion.value }}
-            </li>
-        </ul>
-    </kiss-card>
-
     <div class="kiss-margin-small-bottom kiss-flex kiss-flex-middle kiss-flex-between">
-        <span class="kiss-text-bold">
-            <?= t('Backups') ?>
-        </span>
+        <div class="kiss-flex kiss-flex-middle">
+            <icon class="kiss-margin-small-right kiss-color-primary">
+                list
+            </icon>
+
+            <div class="kiss-text-bold">
+                <?= t('Backups') ?>
+            </div>
+        </div>
 
         <span class="kiss-size-small kiss-color-muted animated fadeIn" v-if="backups.length">
             {{ t('Total weight: ') }} {{ formatSize(totalSize) }}
         </span>
     </div>
 
+    <div class="kiss-padding kiss-align-center kiss-color-muted animated fadeIn" v-if="storageUnavailable">
+        <icon class="kiss-margin-small-right">
+            warning
+        </icon>
+
+        <?= t('The storage is not available. The copies in the storage cannot be listed.') ?>
+    </div>
+
     <div class="kiss-padding-larger kiss-align-center kiss-size-large kiss-color-muted animated fadeIn"
-         v-if="!backups.length"
+         v-if="!allBackups.length"
     >
         <?= t('Backups were not found') ?>
     </div>
 
-    <table class="kiss-table animated fadeIn" v-if="backups.length">
+    <table class="kiss-table animated fadeIn" v-if="allBackups.length">
         <thead>
         <tr>
             <th width="30" class="kiss-align-center">
@@ -72,20 +53,37 @@ $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
                 <?= t('Date') ?>
             </th>
 
-            <th width="150" class="kiss-align-center">
+            <?php if ($hasStorageAccess): ?>
+                <th width="120" class="kiss-align-center" v-if="savedStorageType !== 'none'">
+                    <?= t('Local') ?>
+                </th>
+
+                <th width="120" class="kiss-align-center" v-if="savedStorageType !== 'none'">
+                    <?= t('In storage') ?>
+                </th>
+            <?php endif; ?>
+
+            <th width="190" class="kiss-align-center">
                 <?= t('Actions') ?>
             </th>
         </tr>
         </thead>
 
         <tbody>
-        <tr class="kiss-transition animated fadeIn" v-for="(backup, index) in backups" :key="backup.name">
+        <tr class="kiss-transition animated fadeIn" v-for="(backup, index) in allBackups" :key="backup.name">
             <td class="kiss-align-center">
                 {{ index + 1 }}
             </td>
 
-            <td class="kiss-text-truncate kiss-text-monospace">
+            <td class="kiss-text-truncate kiss-text-monospace" :title="backup.name">
                 {{ backup.name }}
+
+                <span class="kiss-badge kiss-badge-outline kiss-size-xsmall kiss-text-monospace kiss-margin-small-left"
+                      v-if="backup.auto"
+                      :title="t('Created by the schedule')"
+                >
+                    {{ t('Auto') }}
+                </span>
             </td>
 
             <td class="kiss-align-center">
@@ -98,32 +96,88 @@ $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
                 {{ formatDate(backup.created) }}
             </td>
 
+            <?php if ($hasStorageAccess): ?>
+                <td class="kiss-align-center kiss-size-2" v-if="savedStorageType !== 'none'">
+                    <icon class="kiss-color-primary" v-if="backup.local" :title="t('Local')">
+                        check
+                    </icon>
+
+                    <span class="kiss-color-muted" v-else :title="t('Not local')">
+                        —
+                    </span>
+                </td>
+
+                <td class="kiss-align-center kiss-size-2" v-if="savedStorageType !== 'none'">
+                    <icon class="kiss-color-primary" v-if="backup.inStorage"
+                          :title="t('In storage') + (backup.uploaded ? ' (' + backup.uploaded.type.toUpperCase() + ', ' + formatDate(backup.uploaded.uploadedAt) + ')' : '')"
+                    >
+                        check
+                    </icon>
+
+                    <span class="kiss-color-muted" v-else :title="t('Not in storage')">
+                        —
+                    </span>
+                </td>
+            <?php endif; ?>
+
             <td>
                 <div class="kiss-flex kiss-flex-around">
                     <a class="kiss-size-3 kiss-transition"
+                       v-if="backup.local"
                        :href="$baseUrl('/backup/downloadBackup?file='+backup.name)"
                        :title="t('Download a backup')"
                        target="_blank"
+                       rel="noopener noreferrer"
                     >
-                        <icon>download</icon>
+                        <icon>
+                            download
+                        </icon>
                     </a>
 
-                    <? if ($hasRestoreAccess): ?>
+                    <?php if ($hasStorageAccess): ?>
                         <a class="kiss-size-3 kiss-transition"
                            href="#"
-                           @click.prevent="restoreBackup(backup.name)"
+                           v-if="!backup.local"
+                           @click.prevent="downloadRemoteBackup(backup.name)"
+                           :title="t('Download to server')"
+                        >
+                            <icon>
+                                cloud_download
+                            </icon>
+                        </a>
+
+                        <a class="kiss-size-3 kiss-transition"
+                           href="#"
+                           v-if="backup.local && !backup.inStorage && savedStorageType !== 'none' && !savedAutoUploadManual"
+                           @click.prevent="uploadBackup(backup.name)"
+                           :title="t('Upload to storage')"
+                        >
+                            <icon>
+                                cloud_upload
+                            </icon>
+                        </a>
+                    <?php endif; ?>
+
+                    <?php if ($hasRestoreAccess): ?>
+                        <a class="kiss-size-3 kiss-transition"
+                           href="#"
+                           @click.prevent="backup.local ? restoreBackup(backup.name) : restoreRemoteBackup(backup.name)"
                            :title="t('Restore a backup')"
                         >
-                            <icon>history</icon>
+                            <icon>
+                                history
+                            </icon>
                         </a>
-                    <? endif; ?>
+                    <?php endif; ?>
 
                     <a class="kiss-size-3 kiss-transition"
                        href="#"
-                       @click.prevent="deleteBackup(backup.name)"
-                       :title="t('Delete a backup')"
+                       @click.prevent="backup.local ? deleteBackup(backup.name) : deleteRemoteBackup(backup.name)"
+                       :title="backup.local ? t('Delete a backup') : t('Delete from storage')"
                     >
-                        <icon>delete</icon>
+                        <icon>
+                            delete
+                        </icon>
                     </a>
                 </div>
             </td>
@@ -131,8 +185,20 @@ $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
         </tbody>
     </table>
 
-    <? if ($hasRestoreAccess): ?>
-        <kiss-card class="kiss-margin-large-top kiss-padding kiss-bgcolor-contrast kiss-color-muted"
+    <?php if ($hasRestoreAccess): ?>
+        <div class="kiss-margin-top kiss-margin-small-bottom kiss-flex kiss-flex-middle kiss-flex-between">
+            <div class="kiss-flex kiss-flex-middle">
+                <icon class="kiss-margin-small-right kiss-color-primary">
+                    script
+                </icon>
+
+                <div class="kiss-text-bold">
+                    <?= t('Restore script') ?>
+                </div>
+            </div>
+        </div>
+
+        <kiss-card class="kiss-margin-bottom kiss-padding kiss-bgcolor-contrast kiss-color-muted"
                    theme="shadowed"
         >
             <div class="kiss-size-large kiss-margin-bottom">
@@ -141,6 +207,7 @@ $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
                 <a class="kiss-text-monospace kiss-transition"
                    :href="$baseUrl('/backup/downloadRestoreScript')"
                    target="_blank"
+                   rel="noopener noreferrer"
                 >
                     restore.php
                 </a>
@@ -183,7 +250,11 @@ $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
                     </li>
 
                     <li>
-                        <?= t('Click') ?> <span class="kiss-text-bold">"<?= t('Start restoration') ?>"</span>.
+                        <?= t('Click') ?>
+                        <span class="kiss-text-bold">"
+                            <?= t('Start restoration') ?>"
+                        </span>
+                        .
                     </li>
                 </ul>
 
@@ -193,12 +264,10 @@ $hasRestoreAccess = $this->helper('acl')->isAllowed('backup/restore');
 
                 <ul class="kiss-margin-remove-bottom">
                     <li>
-                        <?= t('After the script completes, the restoration logs and buttons') ?>
-                        <span class="kiss-text-bold">"<?= t('Start over') ?>"</span> и <span
-                            class="kiss-text-bold">"<?= t('Finish') ?>"</span>.
+                        <?= sprintf(t('After the script completes, the restoration logs and buttons "%s" and "%s" will appear on the page.'), t('Start over'), t('Finish')) ?>
                     </li>
                 </ul>
             </div>
         </kiss-card>
-    <? endif; ?>
+    <?php endif; ?>
 </tab>
